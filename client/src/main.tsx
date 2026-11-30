@@ -42,7 +42,9 @@ function RootLayout() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(
+const root = createRoot(document.getElementById("root")!);
+
+root.render(
   <StrictMode>
     <BrowserRouter>
       <RootLayout />
