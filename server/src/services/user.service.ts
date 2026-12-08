@@ -9,6 +9,11 @@ export interface UserProfile {
   imageUrl: string | null;
 }
 
+export interface UpdateUserProfile {
+  firstName: string;
+  lastName: string;
+}
+
 export async function upsertUser(profile: UserProfile) {
   const query = `
     INSERT INTO users (
@@ -47,4 +52,23 @@ export async function upsertUser(profile: UserProfile) {
   const result = await pool.query(query, values);
 
   return result.rows[0];
+}
+
+export async function getUserByClerkId(clerkUserId: string) {
+  const query = `
+    SELECT
+      clerk_user_id,
+      email,
+      first_name,
+      last_name,
+      image_url,
+      created_at,
+      updated_at
+    FROM users
+    WHERE clerk_user_id = $1;
+  `;
+
+  const result = await pool.query(query, [clerkUserId]);
+
+  return result.rows[0] ?? null;
 }

@@ -1,13 +1,20 @@
+
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { clerkMiddleware, getAuth } from "@clerk/express";
+
 import { pool } from "./config/database.js";
+import {
+  syncCurrentUser,
+  getCurrentUser,
+  updateCurrentUser,
+} from "./controllers/user.controller.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5001;
 
-// CORS Configuration
+// CORS configuration
 app.use(
   cors({
     origin: "http://localhost:5173",
@@ -16,13 +23,10 @@ app.use(
 );
 
 // Clerk authentication middleware
-// Must run before route handlers.
-
 app.use(clerkMiddleware());
 
 // Parse JSON request bodies
 app.use(express.json());
-
 
 // Public health-check endpoint
 app.get("/api/health", (_req, res) => {
@@ -56,7 +60,7 @@ app.get("/api/auth/me", (req, res) => {
 app.get("/api/health/database", async (_req, res) => {
   try {
     const result = await pool.query(
-      "SELECT NOW() AS current_time, version() AS database_version"
+      "SELECT NOW() AS current_time, version() AS database_version",
     );
 
     res.status(200).json({
@@ -74,7 +78,10 @@ app.get("/api/health/database", async (_req, res) => {
   }
 });
 
-
+// User profile endpoints
+app.get("/api/users/me", syncCurrentUser);
+app.get("/api/users/me/profile", getCurrentUser);
+app.put("/api/users/me", updateCurrentUser);
 
 // Start server
 app.listen(PORT, () => {
