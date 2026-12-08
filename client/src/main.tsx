@@ -10,9 +10,13 @@ import {
 import { ClerkProvider } from "@clerk/react";
 
 import "./index.css";
+
 import App from "./App";
 import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
+import ProtectedRoute from "./components/providers/ProtectedRoute";
+import ProfilePage from "./pages/ProfilePage";
+import ClerkAxiosProvider from "./components/providers/ClerkAxiosProvider";
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
@@ -33,11 +37,26 @@ function RootLayout() {
       signInFallbackRedirectUrl="/"
       signUpFallbackRedirectUrl="/"
     >
-      <Routes>
-        <Route path="/" element={<App />} />
-        <Route path="/sign-in/*" element={<SignInPage />} />
-        <Route path="/sign-up/*" element={<SignUpPage />} />
-      </Routes>
+      <ClerkAxiosProvider>
+        <Routes>
+          {/* Public home page */}
+          <Route path="/" element={<App />} />
+
+          {/* Authentication pages */}
+          <Route path="/sign-in/*" element={<SignInPage />} />
+          <Route path="/sign-up/*" element={<SignUpPage />} />
+
+          {/* Protected pages */}
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </ClerkAxiosProvider>
     </ClerkProvider>
   );
 }
