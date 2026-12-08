@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { clerkMiddleware, getAuth } from "@clerk/express";
+import { pool } from "./config/database.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5001;
@@ -49,6 +50,28 @@ app.get("/api/auth/me", (req, res) => {
     message: "Authentication successful",
     userId,
   });
+});
+
+// Database health-check endpoint
+app.get("/api/health/database", async (_req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT NOW() AS current_time, version() AS database_version"
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Neon PostgreSQL connected successfully",
+      database: result.rows[0],
+    });
+  } catch (error) {
+    console.error("Database connection failed:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Database connection failed",
+    });
+  }
 });
 
 
