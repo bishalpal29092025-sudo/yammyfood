@@ -1,5 +1,5 @@
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useUser } from "@clerk/react";
 import { api } from "@/lib/api";
 
@@ -10,21 +10,26 @@ interface UserProfile {
   last_name: string;
 }
 
+interface UpdateProfileResponse {
+  success: boolean;
+  message: string;
+  user: UserProfile;
+}
+
 export default function ProfilePage() {
   const { user, isLoaded } = useUser();
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  const [firstName, setFirstName] = useState(
+    () => user?.firstName ?? "",
+  );
+
+  const [lastName, setLastName] = useState(
+    () => user?.lastName ?? "",
+  );
+
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (isLoaded && user) {
-      setFirstName(user.firstName || "");
-      setLastName(user.lastName || "");
-    }
-  }, [isLoaded, user]);
 
   const handleUpdate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -34,16 +39,18 @@ export default function ProfilePage() {
     setError("");
 
     try {
-      const response = await api.put<{
-        success: boolean;
-        message: string;
-        user: UserProfile;
-      }>("/api/users/me", {
-        firstName,
-        lastName,
-      });
+      const response = await api.put<UpdateProfileResponse>(
+        "/api/users/me",
+        {
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+        },
+      );
 
       setMessage(response.data.message);
+
+      // Refresh Clerk's local user data after a successful update.
+      await user?.reload();
     } catch (err) {
       console.error("Profile update failed:", err);
       setError("Unable to update profile. Please try again.");
@@ -61,11 +68,14 @@ export default function ProfilePage() {
       <h1 className="text-2xl font-bold">My Profile</h1>
 
       <div className="flex items-center gap-4">
-        <img
-          src={user?.imageUrl}
-          alt="Profile"
-          className="h-16 w-16 rounded-full"
-        />
+        {user?.imageUrl && (
+          <img
+            src={user.imageUrl}
+            alt="Profile"
+            className="h-16 w-16 rounded-full"
+          />
+        )}
+
         <div>
           <p className="font-semibold">{user?.fullName}</p>
           <p className="text-sm text-muted-foreground">
@@ -79,6 +89,7 @@ export default function ProfilePage() {
           <label htmlFor="firstName" className="text-sm font-medium">
             First Name
           </label>
+
           <input
             id="firstName"
             value={firstName}
@@ -93,6 +104,7 @@ export default function ProfilePage() {
           <label htmlFor="lastName" className="text-sm font-medium">
             Last Name
           </label>
+
           <input
             id="lastName"
             value={lastName}
